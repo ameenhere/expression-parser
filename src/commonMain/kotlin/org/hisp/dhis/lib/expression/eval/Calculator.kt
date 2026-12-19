@@ -103,6 +103,8 @@ internal class Calculator(
             } catch (e: IllegalExpressionException) {
                 false
             }
+            NamedFunction.d2_hasStoredValue -> functions.d2_hasStoredValue(evalToStoredVar(fn.child(0)))
+            NamedFunction.d2_storedValue -> functions.d2_storedValue(evalToStoredVar(fn.child(0)))
             NamedFunction.d2_inOrgUnitGroup -> functions.d2_inOrgUnitGroup(
                 evalToString(fn.child(0)),
                 data.programRuleVariableValues["org_unit"],
@@ -360,6 +362,31 @@ internal class Calculator(
 
     private fun evalToVar(node: Node<*>): VariableValue? {
         return eval(node, "Variable") { v: Any? -> if (v is String) data.programRuleVariableValues[v] else v as VariableValue? }
+    }
+
+    /**
+     * Resolves the stored value of the program rule variable named by the argument node. Unlike [evalToVar] this
+     * needs the variable's name, not its current value, so the argument is not evaluated.
+     *
+     * @throws IllegalExpressionException when the argument does not name a program rule variable that has a stored
+     * value (e.g. a `V{...}` variable, a calculated value or an unknown name)
+     */
+    private fun evalToStoredVar(node: Node<*>): VariableValue? {
+        val name = programRuleVariableName(node)
+            ?: throw IllegalExpressionException(
+                "Stored values can only be read for program rule variables: " + Describer.toNormalisedExpression(node))
+        return data.storedProgramRuleVariableValues[name]
+            ?: throw IllegalExpressionException("No stored value available for variable: '$name'")
+    }
+
+    private fun programRuleVariableName(node: Node<*>): String? {
+        return when (node.getType()) {
+            NodeType.ARGUMENT, NodeType.PAR -> programRuleVariableName(node.child(0))
+            NodeType.DATA_ITEM -> node.toDataItem()?.getKey()
+            NodeType.VARIABLE ->
+                if (node.getValue() === VariableType.PROGRAM_RULE) node.child(0).getValue() as String? else null
+            else -> null
+        }
     }
 
     private fun evalToMixed(nodes: Sequence<Node<*>>): List<*> {

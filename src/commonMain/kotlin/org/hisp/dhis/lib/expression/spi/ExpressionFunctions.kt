@@ -248,6 +248,22 @@ fun interface ExpressionFunctions {
         return value?.value != null
     }
 
+    /**
+     * @param storedValue the variable's value in the stored copy of the record being evaluated
+     * @return true, if the stored copy has a value for the variable; false on create (no stored copy)
+     */
+    fun d2_hasStoredValue(storedValue: VariableValue?): Boolean {
+        return storedValue?.value != null
+    }
+
+    /**
+     * @param storedValue the variable's value in the stored copy of the record being evaluated
+     * @return the stored value, typed like the variable; no value on create (no stored copy)
+     */
+    fun d2_storedValue(storedValue: VariableValue?): VariableValue? {
+        return storedValue
+    }
+
     fun d2_inOrgUnitGroup(
         group: String?,
         orgUnit: VariableValue?,
